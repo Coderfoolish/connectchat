@@ -1,114 +1,86 @@
-# Cấu trúc dự án ConnectChat
+# Chạy dự án ConnectChat
 
-Thư mục workspace hiện tại là thư mục gốc của dự án. Cây bên dưới tập trung vào mã nguồn và cấu hình của ConnectChat. Flutter cũng tạo các thư mục nền tảng `android/`, `ios/`, `web/` và `windows/`.
+## Yêu cầu
 
-```text
-<thư mục gốc>/
-├── connectchat_flutter/
-│   ├── lib/
-│   │   ├── app/
-│   │   │   ├── app.dart
-│   │   │   ├── router.dart
-│   │   │   └── theme.dart
-│   │   ├── core/
-│   │   │   ├── constants/
-│   │   │   ├── errors/
-│   │   │   ├── network/
-│   │   │   ├── database/
-│   │   │   ├── security/
-│   │   │   ├── notification/
-│   │   │   ├── utils/
-│   │   │   └── widgets/
-│   │   ├── features/
-│   │   │   ├── auth/
-│   │   │   ├── conversation/
-│   │   │   ├── chat/
-│   │   │   │   ├── presentation/
-│   │   │   │   │   ├── screens/
-│   │   │   │   │   │   └── chat_screen.dart
-│   │   │   │   │   ├── widgets/
-│   │   │   │   │   ├── providers/
-│   │   │   │   │   └── states/
-│   │   │   │   ├── domain/
-│   │   │   │   │   ├── entities/
-│   │   │   │   │   ├── repositories/
-│   │   │   │   │   └── usecases/
-│   │   │   │   └── data/
-│   │   │   │       ├── datasources/
-│   │   │   │       ├── models/
-│   │   │   │       ├── mappers/
-│   │   │   │       └── repositories/
-│   │   │   ├── group/
-│   │   │   ├── profile/
-│   │   │   ├── search/
-│   │   │   └── settings/
-│   │   └── main.dart
-│   ├── test/
-│   │   └── widget_test.dart
-│   ├── integration_test/
-│   └── pubspec.yaml
-├── connectchat_server/
-│   ├── bin/
-│   │   └── server.dart
-│   ├── lib/
-│   │   └── src/
-│   │       ├── auth/
-│   │       ├── user/
-│   │       ├── conversation/
-│   │       ├── message/
-│   │       ├── presence/
-│   │       ├── storage/
-│   │       ├── notification/
-│   │       └── generated/
-│   ├── migrations/
-│   ├── test/
-│   └── pubspec.yaml
-├── connectchat_client/
-│   ├── lib/
-│   │   ├── connectchat_client.dart
-│   │   └── src/
-│   │       └── protocol/
-│   └── pubspec.yaml
-├── infrastructure/
-│   ├── docker-compose.yml
-│   └── nginx.conf
-├── docs/
-│   ├── architecture/
-│   ├── database/
-│   ├── api/
-│   └── project-structure.md
-└── README.md
+- Flutter 3.50 với Dart 3.14.
+- Docker đang chạy với Docker Compose.
+- Thiết bị Flutter đã cấu hình, chẳng hạn Windows hoặc Android Emulator. Bản Windows dùng plugin native nên cần Windows Developer Mode để Flutter tạo symlink.
+
+Mọi lệnh trong tài liệu bắt đầu từ thư mục gốc dự án, trừ khi có lệnh `cd`.
+
+## Khởi động máy chủ
+
+```powershell
+docker compose -f infrastructure/docker-compose.yml up --build
 ```
 
-## Vai trò các phần
+Compose khởi động PostgreSQL, Redis, Serverpod và Nginx. Serverpod áp dụng migration khi khởi động. API và WebSocket dùng chung địa chỉ `http://localhost:8080/` trên máy phát triển. Cấu hình dùng mật khẩu mẫu và chỉ mở cổng Nginx trên loopback.
 
-- `connectchat_flutter` chứa giao diện. `app/` quản lý định tuyến và giao diện chung, còn `core/` dành cho mã dùng chung giữa các tính năng.
-- Trong `features/chat`, `presentation` dành cho màn hình và trạng thái, `domain` dành cho nghiệp vụ và giao diện kho dữ liệu, còn `data` dành cho nguồn dữ liệu và triển khai kho dữ liệu.
-- `connectchat_server` chứa điểm khởi chạy HTTP và các thư mục cho từng mô-đun máy chủ. `connectchat_client` là gói Dart dành cho giao thức giữa ứng dụng và máy chủ.
-- Các thư mục dự kiến phát triển tiếp có tệp `.gitkeep` để Git giữ lại cấu trúc.
+Dùng thêm `--profile storage` trước `up` để khởi động MinIO cho phát triển tính năng đính kèm.
 
-## Chạy thử
+Kiểm tra máy chủ đã sẵn sàng bằng `curl.exe -fsS http://localhost:8080/readyz`.
 
-Chạy Flutter trên thiết bị đã cấu hình. Các lệnh sau bắt đầu từ thư mục gốc.
+## Khởi động Flutter
 
 ```powershell
 cd connectchat_flutter
 flutter pub get
-flutter run
+flutter run -d windows
 ```
 
-Chạy máy chủ Dart trong một terminal khác, từ thư mục gốc.
+Với Android Emulator, dùng `flutter run --dart-define=CONNECTCHAT_SERVER_URL=http://10.0.2.2:8080/`. Với Web, lấy `sqlite3.wasm` và worker tương thích với phiên bản Drift trong `pubspec.lock` từ [Drift Releases](https://github.com/simolus3/drift/releases), đặt trong `connectchat_flutter/web/` với tên `sqlite3.wasm` và `drift_worker.dart.js`, rồi chạy `flutter run -d chrome`.
+
+Nhập tên hiển thị và gửi tin. Tin xuất hiện từ SQLite ngay khi lưu. Dừng kết nối máy chủ và gửi một tin nữa để kiểm tra trạng thái chờ. Khi máy chủ hoạt động trở lại, ứng dụng gửi lại outbox và kéo lịch sử mới.
+
+## Kiểm thử và sinh mã
 
 ```powershell
-dart connectchat_server/bin/server.dart
+cd connectchat_flutter
+flutter analyze
+flutter test
+flutter test integration_test/offline_chat_test.dart -d flutter-tester
+dart run build_runner build
 ```
 
-Gọi `GET http://localhost:8080/health` để kiểm tra máy chủ. Kết quả là `{"status":"ok"}`. Cổng HTTP mặc định là `8080` và có thể đặt qua biến môi trường `PORT`.
-
-Để chạy máy chủ qua Nginx bằng Docker Compose, chạy lệnh sau từ thư mục gốc. Endpoint kiểm tra qua Nginx là `http://localhost:8081/health`.
+Khi sửa model `.spy.yaml` hoặc endpoint, cài CLI cùng phiên bản rồi chạy từ `connectchat_server`.
 
 ```powershell
-docker compose -f infrastructure/docker-compose.yml up
+dart pub global activate serverpod_cli 4.1.2
+dart pub get
+dart pub global run serverpod_cli:serverpod generate
+dart pub global run serverpod_cli:serverpod create-migration
+dart analyze
 ```
 
-Khung hiện có màn hình mở đầu và endpoint kiểm tra máy chủ. Đăng nhập, gửi nhận tin nhắn thời gian thực và lưu trữ dữ liệu vẫn cần triển khai.
+Lệnh tạo migration chỉ cần khi schema PostgreSQL thay đổi. Đưa mã sinh và migration vào cùng thay đổi với model.
+
+## Cấu trúc mã nguồn
+
+```text
+connectchat/
+├── connectchat_flutter/
+│   ├── lib/
+│   │   ├── app/
+│   │   ├── core/database/
+│   │   └── features/chat/
+│   │       ├── presentation/
+│   │       ├── domain/
+│   │       └── data/
+│   ├── test/
+│   └── integration_test/
+├── connectchat_server/
+│   ├── bin/server.dart
+│   ├── config/
+│   ├── lib/src/message/
+│   ├── lib/src/generated/
+│   └── migrations/
+├── connectchat_client/lib/src/protocol/
+├── infrastructure/
+├── .github/workflows/
+└── docs/
+    ├── architecture/
+    ├── images/
+    └── project-structure.md
+```
+
+Các thư mục tính năng còn lại giữ cấu trúc đã tạo trước đó. Xem [kiến trúc và sơ đồ đồng bộ](architecture/connectchat.md) để biết trách nhiệm từng tầng và phạm vi hiện tại.

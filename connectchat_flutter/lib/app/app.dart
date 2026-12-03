@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'router.dart';
 import 'theme.dart';
@@ -8,10 +8,10 @@ class ConnectChatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'ConnectChat',
       theme: connectChatTheme,
-      routes: appRoutes,
+      routerConfig: appRouter,
     );
   }
 }

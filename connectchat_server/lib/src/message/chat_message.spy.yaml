@@ -1,0 +1,11 @@
+class: ChatMessage
+table: chat_message
+fields:
+  clientId: String
+  author: String
+  body: String
+  createdAt: DateTime
+indexes:
+  chat_message_client_id_idx:
+    fields: clientId
+    unique: true

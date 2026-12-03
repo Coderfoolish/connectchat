@@ -1,18 +1,9 @@
-import 'dart:io';
+import 'package:serverpod/serverpod.dart';
 
-Future<void> main() async {
-  final port = int.parse(Platform.environment['PORT'] ?? '8080');
-  final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
-  stdout.writeln('ConnectChat server listening on port ${server.port}');
+import 'package:connectchat_server/src/generated/endpoints.dart';
+import 'package:connectchat_server/src/generated/protocol.dart';
 
-  await for (final request in server) {
-    final response = request.response;
-    if (request.method == 'GET' && request.uri.path == '/health') {
-      response.headers.contentType = ContentType.json;
-      response.write('{"status":"ok"}');
-    } else {
-      response.statusCode = HttpStatus.notFound;
-    }
-    await response.close();
-  }
+Future<void> main(List<String> args) async {
+  final pod = Serverpod(args, Protocol(), Endpoints());
+  await pod.start();
 }

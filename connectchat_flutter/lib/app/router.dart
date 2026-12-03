@@ -1,7 +1,7 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
-import 'package:connectchat_flutter/features/chat/presentation/screens/chat_screen.dart';
+import '../features/chat/presentation/screens/chat_screen.dart';
 
-final appRoutes = <String, WidgetBuilder>{
-  '/': (context) => const ChatScreen(),
-};
+final appRouter = GoRouter(
+  routes: [GoRoute(path: '/', builder: (context, state) => const ChatScreen())],
+);

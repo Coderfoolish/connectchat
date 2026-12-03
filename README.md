@@ -1,5 +1,6 @@
 # ConnectChat
 
-Khung dự án Flutter và Dart cho ứng dụng trò chuyện thời gian thực.
+Ứng dụng Flutter trò chuyện trong phòng chung, lưu tin nhắn trên thiết bị và đồng bộ với Serverpod khi có kết nối.
 
-Xem [cấu trúc dự án và cách chạy](docs/project-structure.md).
+- [Cách chạy và cấu trúc dự án](docs/project-structure.md)
+- [Kiến trúc, sơ đồ và phạm vi triển khai](docs/architecture/connectchat.md)

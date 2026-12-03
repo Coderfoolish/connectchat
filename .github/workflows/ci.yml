@@ -1,0 +1,32 @@
+name: ConnectChat CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: dart pub get
+        working-directory: connectchat_server
+      - run: dart analyze --fatal-infos
+        working-directory: connectchat_server
+      - run: flutter pub get
+        working-directory: connectchat_flutter
+      - run: flutter analyze
+        working-directory: connectchat_flutter
+      - run: flutter test
+        working-directory: connectchat_flutter
+      - run: flutter test integration_test/offline_chat_test.dart -d flutter-tester
+        working-directory: connectchat_flutter
+      - run: docker compose -f infrastructure/docker-compose.yml config --quiet
