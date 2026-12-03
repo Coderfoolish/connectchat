@@ -1,0 +1,5 @@
+name: connectchat_server
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.5.0

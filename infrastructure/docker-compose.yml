@@ -1,0 +1,15 @@
+services:
+  server:
+    image: dart:stable
+    working_dir: /app
+    volumes:
+      - ../connectchat_server:/app:ro
+    command: ["dart", "bin/server.dart"]
+  nginx:
+    image: nginx:alpine
+    depends_on:
+      - server
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
