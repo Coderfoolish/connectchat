@@ -42,6 +42,7 @@ services:
     environment:
       SERVERPOD_DATABASE_HOST: postgres
       SERVERPOD_REDIS_HOST: redis
+      SERVERPOD_PASSWORD_googleClientSecret: ${SERVERPOD_PASSWORD_googleClientSecret:-}
     volumes:
       - ../connectchat_server/config/passwords.yaml.example:/app/config/passwords.yaml:ro
     command: ["--mode", "development", "--apply-migrations"]

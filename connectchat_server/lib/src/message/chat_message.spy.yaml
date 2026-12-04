@@ -3,6 +3,7 @@ table: chat_message
 fields:
   clientId: String
   author: String
+  authUserId: UuidValue?, scope=serverOnly
   body: String
   createdAt: DateTime
 indexes:

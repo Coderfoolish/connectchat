@@ -3,29 +3,31 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../auth/session.dart';
 import '../providers/chat_providers.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, required this.username});
+
+  final String username;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
-  final _name = TextEditingController();
   final _body = TextEditingController();
   bool _saving = false;
+  bool _signingOut = false;
 
   @override
   void dispose() {
-    _name.dispose();
     _body.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
-    final author = _name.text.trim();
+    final author = widget.username;
     final body = _body.text.trim();
     if (_saving || author.isEmpty || body.isEmpty) return;
     setState(() => _saving = true);
@@ -39,6 +41,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ).showSnackBar(const SnackBar(content: Text('Không thể lưu tin nhắn')));
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    setState(() => _signingOut = true);
+    try {
+      await ref.read(sessionProvider.notifier).signOut();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _signingOut = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không thể đăng xuất. Vui lòng thử lại.')),
+      );
     }
   }
 
@@ -56,6 +71,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: const Text('ConnectChat'),
         actions: [
+          IconButton(
+            tooltip: 'Đăng xuất',
+            icon: const Icon(Icons.logout),
+            onPressed: _signingOut ? null : _signOut,
+          ),
           Center(child: Text(statusLabel)),
           IconButton(
             tooltip: 'Đồng bộ lại',
@@ -72,17 +92,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: TextField(
-                    controller: _name,
-                    maxLength: 40,
-                    decoration: const InputDecoration(
-                      labelText: 'Tên hiển thị',
-                      hintText: 'Nhập tên để trò chuyện trong phòng chung',
-                    ),
-                  ),
-                ),
+                ListTile(title: Text(widget.username)),
                 Expanded(
                   child: messages.when(
                     loading: () =>

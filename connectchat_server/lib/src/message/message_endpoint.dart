@@ -1,10 +1,14 @@
 import 'package:serverpod/serverpod.dart';
 
+import '../auth/profile_endpoint.dart';
 import '../generated/protocol.dart';
 
 const _channel = 'connectchat.lobby';
 
 class MessageEndpoint extends Endpoint {
+  @override
+  bool get requireLogin => true;
+
   Future<List<ChatMessage>> history(Session session, int afterId) {
     return ChatMessage.db.find(
       session,
@@ -24,11 +28,12 @@ class MessageEndpoint extends Endpoint {
     String author,
     String body,
   ) async {
-    author = author.trim();
+    final profile = await findChatProfile(session);
+    if (profile == null || profile.username != author) {
+      throw ArgumentError('Invalid chat profile');
+    }
     body = body.trim();
     if (!RegExp(r'^[a-f0-9-]{36}$').hasMatch(clientId) ||
-        author.isEmpty ||
-        author.length > 40 ||
         body.isEmpty ||
         body.length > 2000) {
       throw ArgumentError('Invalid message');
@@ -45,13 +50,19 @@ class MessageEndpoint extends Endpoint {
         where: (table) => table.clientId.equals(clientId),
         transaction: transaction,
       );
-      if (existing != null) return existing;
+      if (existing != null) {
+        if (existing.authUserId != profile.authUserId) {
+          throw ArgumentError('Invalid message ID');
+        }
+        return existing;
+      }
 
       return ChatMessage.db.insertRow(
         session,
         ChatMessage(
           clientId: clientId,
-          author: author,
+          author: profile.username,
+          authUserId: profile.authUserId,
           body: body,
           createdAt: DateTime.now().toUtc(),
         ),

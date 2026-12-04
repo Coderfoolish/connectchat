@@ -13,8 +13,11 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:connectchat_client/src/protocol/message/chat_message.dart'
     as _ivk65rbs;
+import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
+    as _iacc;
+import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
+    as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
-
 import 'message/chat_message.dart' as _ijf6a3wn;
 export 'message/chat_message.dart';
 export 'client.dart';
@@ -25,7 +28,7 @@ class Protocol extends _isc.SerializationManager
 
   factory Protocol() => _instance;
 
-  static final Protocol _instance = Protocol._();
+  static final Protocol _instance = Protocol._().._registerHostProtocols();
 
   @override
   _isc.ProtocolDeserialization get deserializationMetadata =>
@@ -36,7 +39,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ijf6a3wn.ChatMessage?>,
           _isc.getType<List<_ivk65rbs.ChatMessage>>,
         ],
-        modules: const [],
+        modules: const [_iaic.Protocol.new, _iacc.Protocol.new],
         classNames: const ['ChatMessage'],
       );
 
@@ -73,6 +76,16 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    final modules = deserializationMetadata.modulesForDeserialization(
+      t,
+      className: rawDataClassName,
+    );
+    for (final module in modules) {
+      try {
+        return module.deserialize<T>(data, t);
+      } on _isc.DeserializationTypeNotFoundException catch (_) {}
+    }
+
     return super.deserialize<T>(data, t);
   }
 
@@ -96,6 +109,18 @@ class Protocol extends _isc.SerializationManager
       case _ijf6a3wn.ChatMessage():
         return 'ChatMessage';
     }
+    className = _iaic.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'serverpod_auth_idp.$className';
+    }
+    className = _iacc.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'serverpod_auth_core.$className';
+    }
     return null;
   }
 
@@ -108,7 +133,24 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'ChatMessage') {
       return deserialize<_ijf6a3wn.ChatMessage>(data['data']);
     }
+    if (dataClassName.startsWith('serverpod_auth_idp.')) {
+      return _iaic.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(19),
+      });
+    }
+    if (dataClassName.startsWith('serverpod_auth_core.')) {
+      return _iacc.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(20),
+      });
+    }
     return super.deserializeByClassName(data);
+  }
+
+  void _registerHostProtocols() {
+    _iaic.Protocol().registerHostProtocol('connectchat', this);
+    _iacc.Protocol().registerHostProtocol('connectchat', this);
   }
 
   @override
@@ -123,6 +165,12 @@ class Protocol extends _isc.SerializationManager
     if (record == null) {
       return null;
     }
+    try {
+      return _iaic.Protocol().mapRecordToJson(record);
+    } catch (_) {}
+    try {
+      return _iacc.Protocol().mapRecordToJson(record);
+    } catch (_) {}
     throw Exception('Unsupported record type ${record.runtimeType}');
   }
 }

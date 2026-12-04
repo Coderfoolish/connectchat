@@ -1,0 +1,13 @@
+﻿class: ChatProfile
+table: chat_profile
+serverOnly: true
+fields:
+  authUserId: UuidValue
+  username: String
+indexes:
+  chat_profile_user_idx:
+    fields: authUserId
+    unique: true
+  chat_profile_username_idx:
+    fields: username
+    unique: true

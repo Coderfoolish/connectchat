@@ -1,19 +1,22 @@
 import 'dart:async';
 
-import 'package:connectchat_client/connectchat_client.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:serverpod_flutter/serverpod_flutter.dart';
 
 import '../../../../core/database/chat_database.dart';
+import '../../../auth/session.dart';
 import '../../data/repositories/drift_chat_repository.dart';
 import '../../domain/entities/message.dart';
 import '../../domain/repositories/chat_repository.dart';
 
-final chatDatabaseProvider = Provider<ChatDatabase>((ref) {
+final chatDatabaseProvider = Provider.autoDispose<ChatDatabase>((ref) {
+  final userId = ref.watch(
+    sessionProvider.select((session) => session.value?.userId),
+  );
+  if (userId == null) throw StateError('No authenticated chat account');
   final database = ChatDatabase(
     driftDatabase(
-      name: 'connectchat',
+      name: 'connectchat_$userId',
       web: DriftWebOptions(
         sqlite3Wasm: Uri.parse('sqlite3.wasm'),
         driftWorker: Uri.parse('drift_worker.dart.js'),
@@ -24,26 +27,21 @@ final chatDatabaseProvider = Provider<ChatDatabase>((ref) {
   return database;
 });
 
-final chatRepositoryProvider = Provider<ChatRepository>((ref) {
-  const serverUrl = String.fromEnvironment(
-    'CONNECTCHAT_SERVER_URL',
-    defaultValue: 'http://localhost:8080/',
+final chatRepositoryProvider = Provider.autoDispose<ChatRepository>((ref) {
+  return DriftChatRepository(
+    ref.watch(chatDatabaseProvider),
+    ref.watch(serverClientProvider),
   );
-  final client = Client(serverUrl)
-    ..connectivityMonitor = FlutterConnectivityMonitor();
-  ref.onDispose(client.close);
-  return DriftChatRepository(ref.watch(chatDatabaseProvider), client);
 });
 
-final messagesProvider = StreamProvider<List<Message>>((ref) {
+final messagesProvider = StreamProvider.autoDispose<List<Message>>((ref) {
   return ref.watch(chatRepositoryProvider).watchMessages();
 });
 
 enum SyncStatus { connecting, synced, offline }
 
-final chatViewModelProvider = NotifierProvider<ChatViewModel, SyncStatus>(
-  ChatViewModel.new,
-);
+final chatViewModelProvider =
+    NotifierProvider.autoDispose<ChatViewModel, SyncStatus>(ChatViewModel.new);
 
 class ChatViewModel extends Notifier<SyncStatus> {
   late ChatRepository _repository;

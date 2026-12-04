@@ -15,7 +15,13 @@ import 'package:connectchat_server/src/generated/message/chat_message.dart'
     as _il4t03rn;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
+import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
+    as _iacs;
+import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
+    as _iais;
+import 'auth/chat_profile.dart' as _i5uy3x3a;
 import 'message/chat_message.dart' as _ijf6a3wn;
+export 'auth/chat_profile.dart';
 export 'message/chat_message.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
@@ -24,23 +30,31 @@ class Protocol extends _is.DatabaseSerializationManager
 
   factory Protocol() => _instance;
 
-  static final Protocol _instance = Protocol._();
+  static final Protocol _instance = Protocol._().._registerHostProtocols();
 
   @override
   _is.ProtocolDeserialization get deserializationMetadata =>
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_i5uy3x3a.ChatProfile>,
           _is.getType<_ijf6a3wn.ChatMessage>,
+          _is.getType<_i5uy3x3a.ChatProfile?>,
           _is.getType<_ijf6a3wn.ChatMessage?>,
           _is.getType<List<_il4t03rn.ChatMessage>>,
         ],
-        modules: const [_isp.Protocol.new],
-        classNames: const ['ChatMessage'],
+        modules: const [
+          _iais.Protocol.new,
+          _iacs.Protocol.new,
+          _isp.Protocol.new,
+        ],
+        classNames: const ['ChatProfile', 'ChatMessage'],
       );
 
   static List<_isp.TableDefinition> get targetTableDefinitions => [
     ..._ownTableDefinitions,
+    ..._iais.Protocol().getOwnTableDefinitions(),
+    ..._iacs.Protocol().getOwnTableDefinitions(),
     ..._isp.Protocol.targetTableDefinitions,
   ];
 
@@ -69,6 +83,12 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.text,
           isNullable: false,
           dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: true,
+          dartType: 'UuidValue?',
         ),
         _isp.ColumnDefinition(
           name: 'body',
@@ -101,6 +121,63 @@ class Protocol extends _is.DatabaseSerializationManager
       ],
       managed: true,
     ),
+    _isp.TableDefinition(
+      name: 'chat_profile',
+      dartName: 'ChatProfile',
+      schema: 'public',
+      module: 'connectchat',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'authUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'username',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'chat_profile_user_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'authUserId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'chat_profile_username_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'username',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
   ];
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -124,8 +201,14 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _i5uy3x3a.ChatProfile) {
+      return _i5uy3x3a.ChatProfile.fromJson(data) as T;
+    }
     if (t == _ijf6a3wn.ChatMessage) {
       return _ijf6a3wn.ChatMessage.fromJson(data) as T;
+    }
+    if (t == _is.getType<_i5uy3x3a.ChatProfile?>()) {
+      return (data != null ? _i5uy3x3a.ChatProfile.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ijf6a3wn.ChatMessage?>()) {
       return (data != null ? _ijf6a3wn.ChatMessage.fromJson(data) : null) as T;
@@ -151,6 +234,7 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _i5uy3x3a.ChatProfile => 'ChatProfile',
       _ijf6a3wn.ChatMessage => 'ChatMessage',
       _ => null,
     };
@@ -166,8 +250,22 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _i5uy3x3a.ChatProfile():
+        return 'ChatProfile';
       case _ijf6a3wn.ChatMessage():
         return 'ChatMessage';
+    }
+    className = _iais.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'serverpod_auth_idp.$className';
+    }
+    className = _iacs.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'serverpod_auth_core.$className';
     }
     className = _isp.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -182,8 +280,23 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'ChatProfile') {
+      return deserialize<_i5uy3x3a.ChatProfile>(data['data']);
+    }
     if (dataClassName == 'ChatMessage') {
       return deserialize<_ijf6a3wn.ChatMessage>(data['data']);
+    }
+    if (dataClassName.startsWith('serverpod_auth_idp.')) {
+      return _iais.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(19),
+      });
+    }
+    if (dataClassName.startsWith('serverpod_auth_core.')) {
+      return _iacs.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(20),
+      });
     }
     if (dataClassName.startsWith('serverpod.')) {
       return _isp.Protocol().deserializeByClassName({
@@ -194,8 +307,25 @@ class Protocol extends _is.DatabaseSerializationManager
     return super.deserializeByClassName(data);
   }
 
+  void _registerHostProtocols() {
+    _iais.Protocol().registerHostProtocol('connectchat', this);
+    _iacs.Protocol().registerHostProtocol('connectchat', this);
+  }
+
   @override
   _is.Table? getTableForType(Type t) {
+    {
+      var table = _iais.Protocol().getTableForType(t);
+      if (table != null) {
+        return table;
+      }
+    }
+    {
+      var table = _iacs.Protocol().getTableForType(t);
+      if (table != null) {
+        return table;
+      }
+    }
     {
       var table = _isp.Protocol().getTableForType(t);
       if (table != null) {
@@ -203,6 +333,8 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _i5uy3x3a.ChatProfile:
+        return _i5uy3x3a.ChatProfile.t;
       case _ijf6a3wn.ChatMessage:
         return _ijf6a3wn.ChatMessage.t;
     }
@@ -229,7 +361,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return null;
     }
     try {
-      return _isp.Protocol().mapRecordToJson(record);
+      return _iais.Protocol().mapRecordToJson(record);
+    } catch (_) {}
+    try {
+      return _iacs.Protocol().mapRecordToJson(record);
     } catch (_) {}
     throw Exception('Unsupported record type ${record.runtimeType}');
   }

@@ -1,5 +1,6 @@
 import 'package:connectchat_client/connectchat_client.dart';
 import 'package:connectchat_flutter/app/app.dart';
+import 'package:connectchat_flutter/features/auth/session.dart';
 import 'package:connectchat_flutter/core/database/chat_database.dart';
 import 'package:connectchat_flutter/features/chat/data/repositories/drift_chat_repository.dart';
 import 'package:connectchat_flutter/features/chat/presentation/providers/chat_providers.dart';
@@ -13,6 +14,12 @@ import 'package:mocktail/mocktail.dart';
 class OfflineClient extends Mock implements Client {}
 
 class OfflineEndpoint extends Mock implements EndpointMessage {}
+
+class SignedInSession extends SessionController {
+  @override
+  Future<ChatSession?> build() async =>
+      (userId: 'test-user', username: 'integration');
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +38,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sessionProvider.overrideWith(SignedInSession.new),
           chatRepositoryProvider.overrideWithValue(
             DriftChatRepository(db, client),
           ),
@@ -38,8 +46,8 @@ void main() {
         child: const ConnectChatApp(),
       ),
     );
-    await tester.enterText(find.byType(TextField).first, 'Integration');
-    await tester.enterText(find.byType(TextField).last, 'Offline test');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Offline test');
     await tester.tap(find.byTooltip('Gửi'));
     await tester.pumpAndSettle();
 

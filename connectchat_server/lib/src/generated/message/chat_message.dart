@@ -19,6 +19,7 @@ abstract class ChatMessage
     this.id,
     required this.clientId,
     required this.author,
+    this.authUserId,
     required this.body,
     required this.createdAt,
   });
@@ -27,6 +28,7 @@ abstract class ChatMessage
     int? id,
     required String clientId,
     required String author,
+    _is.UuidValue? authUserId,
     required String body,
     required DateTime createdAt,
   }) = _ChatMessageImpl;
@@ -36,6 +38,11 @@ abstract class ChatMessage
       id: jsonSerialization['id'] as int?,
       clientId: jsonSerialization['clientId'] as String,
       author: jsonSerialization['author'] as String,
+      authUserId: jsonSerialization['authUserId'] == null
+          ? null
+          : _is.UuidValueJsonExtension.fromJson(
+              jsonSerialization['authUserId'],
+            ),
       body: jsonSerialization['body'] as String,
       createdAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
@@ -54,6 +61,8 @@ abstract class ChatMessage
 
   String author;
 
+  _is.UuidValue? authUserId;
+
   String body;
 
   DateTime createdAt;
@@ -68,6 +77,7 @@ abstract class ChatMessage
     int? id,
     String? clientId,
     String? author,
+    _is.UuidValue? authUserId = const _is.$UndefinedUuidValue(),
     String? body,
     DateTime? createdAt,
   });
@@ -78,6 +88,7 @@ abstract class ChatMessage
       if (id != null) 'id': id,
       'clientId': clientId,
       'author': author,
+      if (authUserId != null) 'authUserId': authUserId?.toJson(),
       'body': body,
       'createdAt': createdAt.toJson(),
     };
@@ -130,12 +141,14 @@ class _ChatMessageImpl extends ChatMessage {
     int? id,
     required String clientId,
     required String author,
+    _is.UuidValue? authUserId,
     required String body,
     required DateTime createdAt,
   }) : super._(
          id: id,
          clientId: clientId,
          author: author,
+         authUserId: authUserId,
          body: body,
          createdAt: createdAt,
        );
@@ -148,6 +161,7 @@ class _ChatMessageImpl extends ChatMessage {
     Object? id = _Undefined,
     String? clientId,
     String? author,
+    _is.UuidValue? authUserId = const _is.$UndefinedUuidValue(),
     String? body,
     DateTime? createdAt,
   }) {
@@ -155,6 +169,9 @@ class _ChatMessageImpl extends ChatMessage {
       id: id is int? ? id : this.id,
       clientId: clientId ?? this.clientId,
       author: author ?? this.author,
+      authUserId: authUserId is _is.UndefinedSentinel
+          ? this.authUserId
+          : authUserId,
       body: body ?? this.body,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -170,6 +187,10 @@ class ChatMessageUpdateTable extends _is.UpdateTable<ChatMessageTable> {
   _is.ColumnValue<String, String> author(String value) =>
       _is.ColumnValue(table.author, value);
 
+  _is.ColumnValue<_is.UuidValue, _is.UuidValue> authUserId(
+    _is.UuidValue? value,
+  ) => _is.ColumnValue(table.authUserId, value);
+
   _is.ColumnValue<String, String> body(String value) =>
       _is.ColumnValue(table.body, value);
 
@@ -182,6 +203,7 @@ class ChatMessageTable extends _is.Table<int?> {
     updateTable = ChatMessageUpdateTable(this);
     clientId = _is.ColumnString('clientId', this);
     author = _is.ColumnString('author', this);
+    authUserId = _is.ColumnUuid('authUserId', this);
     body = _is.ColumnString('body', this);
     createdAt = _is.ColumnDateTime('createdAt', this);
   }
@@ -192,12 +214,21 @@ class ChatMessageTable extends _is.Table<int?> {
 
   late final _is.ColumnString author;
 
+  late final _is.ColumnUuid authUserId;
+
   late final _is.ColumnString body;
 
   late final _is.ColumnDateTime createdAt;
 
   @override
-  List<_is.Column> get columns => [id, clientId, author, body, createdAt];
+  List<_is.Column> get columns => [
+    id,
+    clientId,
+    author,
+    authUserId,
+    body,
+    createdAt,
+  ];
 }
 
 class ChatMessageInclude extends _is.IncludeObject {

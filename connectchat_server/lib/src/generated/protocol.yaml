@@ -1,3 +1,21 @@
+emailIdp:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+refreshJwt:
+  - refreshAccessToken:
+googleIdp:
+  - login:
+  - loginWithCode:
+  - hasAccount:
+profile:
+  - me:
+  - create:
 message:
   - history:
   - watch:
